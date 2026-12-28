@@ -2,7 +2,7 @@
 
 ## Security limits
 
-Keep the portal on a trusted network for version one. A private container registry restricts image downloads, while access to the running portal depends on your network and sign-in policy.
+Anyone can download the container image. Keep your running portal on a trusted network, protect it with HTTPS and MFA, and keep RDP off the public internet.
 
 - **One web instance.** Active desktop connections are tracked in the process that accepted them. Keep a single combined host so explicit sign-out can close every stream for the login. A shared database alone cannot send disconnects across replicas.
 - **Portal sign-in.** Google requires a verified email matching an existing eligible account. Password, Google and passkey sign-ins all require a local authenticator code or single-use recovery code. Users without an authenticator can only [complete enrollment](two-factor-authentication.md#user-workflow). Review accounts created by earlier releases and disable any that should no longer have access.
@@ -70,7 +70,7 @@ Rdp__Computers__1__Port=3389
 
 For automatic migrations and key setup, use the [VPS quick start](../README.md#quick-start) or [run locally](docker.md#run-locally).
 
-Use the [single-host Compose example](compose.example.yaml) with an existing PostgreSQL database and private reverse proxy. Supply `HOMEDESKGO_IMAGE` with the [private image](#private-container-image) pinned to a release, `PROXY_NETWORK` with the proxy’s existing Docker network and the following settings through your deployment secret provider. The example passes named variables into the `homedeskgo` service. Leave optional variables unset when unused. Repeat the four indexed RDP entries in the service environment for each additional computer.
+Use the [single-host Compose example](compose.example.yaml) with an existing PostgreSQL database and private reverse proxy. Supply `HOMEDESKGO_IMAGE` with the [container image](#container-image) pinned to a release, `PROXY_NETWORK` with the proxy’s existing Docker network and the following settings through your deployment secret provider. The example passes named variables into the `homedeskgo` service. Leave optional variables unset when unused. Repeat the four indexed RDP entries in the service environment for each additional computer.
 
 1. **Database.** Back up PostgreSQL and run the packaged migrator once before starting this reverse-proxy deployment. Use the same image as the web service. Run `docker run --rm --network "$PROXY_NETWORK" -e ConnectionStrings__appDb "$HOMEDESKGO_IMAGE" migrate` with the connection string exported privately. Stop on migration failure. For separate database roles, use migration credentials for this step and supply the web service with its own runtime credentials. This manual step only applies to the advanced example.
 2. **Secrets.** Use the deployment secret provider. Set `Bootstrap__RootEmail` (default `admin@example.com`) and a private `Bootstrap__RootPassword` for a new database, a unique random `SecuritySettings__JwtSettings__Key` of at least 32 UTF-8 bytes, and private `TickerQBasicAuth__Username` and `TickerQBasicAuth__Password` settings. Remove the bootstrap secret after provisioning. Use consistent issuer and audience settings for issuance, refresh and validation. Never run a shared instance with Development defaults.
@@ -123,10 +123,16 @@ Automated relay tests use local targets. Perform a separate end-to-end acceptanc
 6. Disconnect, reconnect and close the tab. Verify the selected target connection releases each time. Signing out on one device should leave another login’s desktop untouched. A new connection using a signed-out or expired credential must fail.
 7. Check that no Windows password persists in browser storage. Verify that logs and relay URLs contain no credentials and that logs contain no desktop content. Record only sanitized results. A successful TCP connection alone does not verify Windows login or rendering.
 
-## Private container image
-
 The pull request check also starts a disposable portal on loopback HTTPS with a separate migrated database. [The Chromium check](../tests/operations/verify-portal.mjs) verifies light and dark sign-in on desktop and mobile widths, including a saved choice after reload. It enrolls the owner, verifies that setup alone grants no PC access and signs in with a fresh authenticator code. It checks the portal and viewer security policies, selects each of two computers and confirms that FreeRDP sends initial traffic only to the selected test listener. It checks fullscreen layout and controls, microphone permissions, loading the audio processor, disconnect and sign-out. The fixture has no Windows server. Keep the live rendering, input and audio checks above as separate operator tests.
 
-The [read-only validation workflow](../.github/workflows/validation.yml) runs for pull requests, pushes to `main` and manual dispatch. Only a successful push or manual validation on the current `main` commit can start [image publishing](../.github/workflows/release.yml). The workflow checks GHCR privacy, runs the [Fallout publishing target](../build/Build.cs) and verifies visibility and the commit tag afterwards. Fallout uses the .NET SDK to publish the web app and matching migrator together for Linux x64 and ARM64.
+## Container image
 
-The private image is `ghcr.io/iambipinpaul/homedeskgo`, with tags `sha-<full-commit-SHA>` and `latest`. Use the commit tag to identify a build and pin its digest for a reproducible rollout. It runs as the non-root `app` user. Its default command starts the web app on HTTP port 8080 behind the HTTPS proxy. The `home` command applies migrations, prepares keys and serves local HTTPS or private HTTP behind a trusted reverse proxy. The `migrate` command applies migrations and exits. Use a private registry credential with package read access for pulls. CI uses its scoped GitHub token for publishing. Server rollout, database changes and live infrastructure remain under operator control.
+The [public image](docker.md#pull-the-image) is `ghcr.io/iambipinpaul/homedeskgo`. It includes the portal and matching database migrator for Linux x64 and ARM64. Use `latest` for the newest release or `sha-<full-commit-SHA>` for a specific build. Pin the image digest for a reproducible deployment.
+
+The container runs as the non-root `app` user.
+
+- The default command serves HTTP on port 8080 behind an HTTPS reverse proxy.
+- `home` applies migrations, prepares keys and serves local HTTPS or private HTTP behind a trusted reverse proxy.
+- `migrate` applies migrations and exits.
+
+[Publishing a release](build-and-release.md#public-image-release) leaves your running server and database unchanged. Follow the [upgrade guide](docker.md#stop-back-up-and-upgrade) to deploy a new version.

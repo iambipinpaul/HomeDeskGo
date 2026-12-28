@@ -12,6 +12,7 @@ jobs:
   publish:
     if: >-
       github.repository == 'iambipinpaul/HomeDeskGo' &&
+      github.event.repository.visibility == 'public' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.conclusion == 'success'
@@ -48,7 +49,7 @@ jobs:
         shell: pwsh
         run: ./scripts/setup-client.ps1
 
-      - name: Publish and inspect the private portal image
+      - name: Publish the public portal image
         if: steps.revision.outputs.current == 'true'
         shell: bash
         env:
@@ -56,21 +57,31 @@ jobs:
         run: |
           set -euo pipefail
           repository="${GITHUB_REPOSITORY,,}"
-          package_api="$GITHUB_API_URL/users/$GITHUB_REPOSITORY_OWNER/packages/container/${repository#*/}"
-          status=$(curl --silent --show-error --output "$RUNNER_TEMP/ghcr-package.json" \
-            --write-out '%{http_code}' --header @- \
-            --header 'Accept: application/vnd.github+json' "$package_api" <<< "Authorization: Bearer $GH_TOKEN")
-          case "$status" in
-            200) jq --exit-status '.visibility == "private"' "$RUNNER_TEMP/ghcr-package.json" ;;
-            404) echo 'New GHCR packages are private by default.' ;;
-            *) echo "Cannot verify package privacy (HTTP $status)."; exit 1 ;;
-          esac
+          package_api="/users/$GITHUB_REPOSITORY_OWNER/packages/container/${repository#*/}"
+          visibility=$(gh api "$package_api" --jq '.visibility') || {
+            echo "::error::Cannot read the GHCR package. Check this repository's Actions access."
+            exit 1
+          }
+          if [[ "$visibility" != public ]]; then
+            echo "::error::The GHCR package is $visibility. Public downloads require public package visibility."
+            exit 1
+          fi
 
           printf '%s\n' "$GH_TOKEN" | env -u GH_TOKEN dotnet run --project build/_build.csproj -c Release -- \
             --target BuildAndPublishDockerImage
 
-          gh api "$package_api" --jq '.visibility' | grep --line-regexp private
           gh api "$package_api/versions?per_page=100" |
             jq -e --arg sha "sha-$VALIDATED_SHA" \
               'any(.[]; (.metadata.container.tags // []) | index($sha) != null and index("latest") != null)'
-          echo "Published private image ghcr.io/$repository:sha-$VALIDATED_SHA and latest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify anonymous pulls for both Linux architectures
+        if: steps.revision.outputs.current == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          export DOCKER_CONFIG="$RUNNER_TEMP/anonymous-docker"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          docker pull --platform linux/amd64 "$image:latest"
+          docker pull --platform linux/arm64 "$image:sha-$VALIDATED_SHA"
+          echo "Verified public pulls of $image:sha-$VALIDATED_SHA and latest" >> "$GITHUB_STEP_SUMMARY"

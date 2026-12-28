@@ -6,14 +6,15 @@ Both setups use Linux containers and [Compose image mounts](https://docs.docker.
 
 ## Pull the image
 
-The [VPS file](../deploy/compose.proxy.yml) uses `ghcr.io/iambipinpaul/homedeskgo:latest`. For a repeatable deployment, [pin a release tag](homedesk-go.md#private-container-image). In the [local file](../compose.yml), replace `replace-with-release-tag` with a release that includes the `home` command.
+Docker Compose and Portainer pull the public HomeDesk Go image automatically. No GitHub account or registry token is required. You can test the download on your Docker host with this command.
 
-For the private image, use a GitHub account with package access and a [classic token](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) with `read:packages`. Keep the token out of the Compose file.
+```sh
+docker pull ghcr.io/iambipinpaul/homedeskgo:latest
+```
 
-- **Portainer** — Under **Registries**, add `ghcr.io` with your GitHub username and the token as the password. Give the target environment access to the registry.
-- **Docker Compose** — Run `docker login ghcr.io -u YOUR_GITHUB_USERNAME` on the Docker host. Enter the token at the password prompt.
+The [VPS stack](../deploy/compose.proxy.yml) uses `latest`. For repeatable deployments, [pin a release tag or digest](homedesk-go.md#container-image). In the [local file](../compose.yml), replace `replace-with-release-tag` with your chosen tag.
 
-For an offline app image, run `docker load -i homedeskgo-linux-amd64.tar.gz` and set `image: &image homedeskgo:local`. Docker still needs the official `postgres:17-alpine` image. A locally loaded app or a public package needs no GitHub login.
+If you [build from source](development.md#build-the-local-compose-image-from-source) or load a saved image with `docker load -i homedeskgo-linux-amd64.tar.gz`, set `image: &image homedeskgo:local` in your private Compose file. Docker still needs the official `postgres:17-alpine` image.
 
 ## Run locally
 

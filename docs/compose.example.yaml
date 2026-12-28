@@ -4,7 +4,7 @@
 # Route HTTPS and WebSocket upgrades to homedeskgo:8080 on the private network.
 services:
   homedeskgo:
-    image: ${HOMEDESKGO_IMAGE:?Supply the private image and release tag or digest}
+    image: ${HOMEDESKGO_IMAGE:?Supply the image with a release tag or digest}
     restart: unless-stopped
     depends_on:
       mfa-init:

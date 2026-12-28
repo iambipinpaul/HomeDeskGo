@@ -25,10 +25,12 @@ The test checks the shipped port mapping, then binds the test stack to loopback.
 
 [Application validation](../.github/workflows/validation.yml) runs on pull requests, pushes to `main` and manual runs. It checks the development container startup, a fresh Compose installation, the reverse-proxy example and operator recovery. It migrates a separate database for the Chromium test, exercises both desktop routes with local listeners and runs the .NET and JavaScript suites.
 
-## Private image release
+## Public image release
 
-After a successful push or manual validation on `main`, [the release workflow](../.github/workflows/release.yml) confirms the validated commit is still at the tip of `main`. It sets up the .NET SDK, checks package visibility and supplies the job’s automatic GitHub token through standard input. Only this workflow has package write permission.
+After a successful push or manual validation on `main`, the [release workflow](../.github/workflows/release.yml) checks that the validated commit is still current. Only the public upstream repository can publish. Pull requests and forks cannot start a release.
 
-The [Fallout build](../build/Build.cs) keeps `Validate` as the default. Its explicit `BuildAndPublishDockerImage` target signs in to GHCR, uses the [portal project](../src/UI/HomeDeskGo.UI.Web/HomeDeskGo.UI.Web.csproj) and the .NET SDK’s `DefaultContainer` profile to publish Linux x64 and ARM64 images and signs out even if publishing fails. The workflow verifies package privacy and the commit tag after publishing. A pull request cannot start a release. Use the commit tag from a release containing the packaged migrator in your private copy of `compose.yml`. The workflow requires a private package. Before a public launch, review this visibility check and change GHCR package visibility separately from the repository.
+The `homedeskgo` package on GitHub Container Registry must be public. Under **Package settings → Manage Actions access**, give `iambipinpaul/HomeDeskGo` the **Write** role. The publishing job passes its temporary GitHub token to the [Fallout build](../build/Build.cs) through standard input.
 
-See [image tags and registry permissions](homedesk-go.md#private-container-image) and [the deployment checklist](homedesk-go.md#prepare-a-private-host) before rolling out a build.
+The workflow checks that `latest` and `sha-<full-commit-SHA>` identify the same package version. It then uses an empty Docker configuration to pull the Linux x64 and ARM64 images without signing in.
+
+See [image tags and commands](homedesk-go.md#container-image) and the [deployment checklist](homedesk-go.md#prepare-a-private-host).

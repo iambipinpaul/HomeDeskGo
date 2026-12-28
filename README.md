@@ -11,12 +11,12 @@
 ## What you need
 
 - **Home computer** — Keep it awake with a Remote Desktop (RDP) server running. Windows Pro includes one. Linux can use xrdp. Macs need a separate RDP server.
-- **Virtual private server (VPS)** — Use Docker with [access to the private image](docs/docker.md#pull-the-image). Always use an [HTTPS reverse proxy](docs/docker.md#use-a-reverse-proxy) with WebSocket support.
+- **Virtual private server (VPS)** — Install Docker and use an [HTTPS reverse proxy](docs/docker.md#use-a-reverse-proxy) with WebSocket support.
 - **Tailscale** — [Connect both machines](https://tailscale.com/kb/1017/install) so the VPS can reach your computer privately. Never expose RDP to the internet.
 
 ## Quick start
 
-Paste the [Compose file](deploy/compose.proxy.yml) into **Portainer → Stacks → Add stack → Web editor** or save it as `compose.yml` in a new private folder.
+Paste the [Compose file](deploy/compose.proxy.yml) into **Portainer → Stacks → Add stack → Web editor** or save it as `compose.yml` in a new private folder. You can also [build the image locally](docs/development.md#build-the-local-compose-image-from-source).
 
 <details>
 <summary><strong>Show Docker Compose file</strong></summary>
