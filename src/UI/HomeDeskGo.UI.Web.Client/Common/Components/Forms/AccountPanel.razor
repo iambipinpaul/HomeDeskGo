@@ -1,0 +1,18 @@
+@using HomeDeskGo.UI.Web.Client.Common.Components.Brand
+
+<div class="kr-auth-panel">
+    <div class="kr-auth-intro">
+        <HomeIllustration />
+        <p class="kr-auth-heading">@Heading</p>
+        <p>@Description</p>
+    </div>
+    <section class="kr-auth-form">
+        @ChildContent
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

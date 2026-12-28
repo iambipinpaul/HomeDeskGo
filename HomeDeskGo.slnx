@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/aspire/">
+    <Project Path="aspire/HomeDeskGo.Aspire.AppHost/HomeDeskGo.Aspire.AppHost.csproj" />
+    <Project Path="aspire/HomeDeskGo.Aspire.ServiceDefaults/HomeDeskGo.Aspire.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Backend/">
+    <Project Path="src/HomeDeskGo.Backend/HomeDeskGo.Backend.csproj" />
+    <Project Path="src/HomeDeskGo.Backend.Migrator/HomeDeskGo.Backend.Migrator.csproj" />
+  </Folder>
+  <Folder Name="/src/Krafter.Shared/">
+    <Project Path="src/HomeDeskGo.Contracts/HomeDeskGo.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/UI/">
+    <Project Path="src/UI/HomeDeskGo.UI.Web.Client/HomeDeskGo.UI.Web.Client.csproj" />
+    <Project Path="src/UI/HomeDeskGo.UI.Web/HomeDeskGo.UI.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HomeDeskGo.Tests/HomeDeskGo.Tests.csproj" />
+    <Project Path="tests/operations/MigratorExitProbe/MigratorExitProbe.csproj" />
+  </Folder>
+  <Project Path="build/_build.csproj" />
+</Solution>

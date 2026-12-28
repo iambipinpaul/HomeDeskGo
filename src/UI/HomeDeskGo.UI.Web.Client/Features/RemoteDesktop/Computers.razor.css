@@ -1,0 +1,98 @@
+.computers {
+    max-width: 54rem;
+    margin-inline: auto;
+    padding: clamp(1.5rem, 6vh, 4.5rem) clamp(.25rem, 2vw, 1.5rem);
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+header ::deep .kr-home-illustration {
+    width: 9.5rem;
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -.04em;
+    margin: 0;
+}
+
+p {
+    color: var(--kr-text-secondary);
+    margin: .625rem 0 0;
+    line-height: 1.5;
+}
+
+p[role="alert"] { color: var(--kr-error); margin-bottom: 1rem; }
+
+ul {
+    list-style: none;
+    padding: 0;
+    background: var(--kr-surface);
+    border: 1px solid var(--kr-border);
+    border-radius: 1rem;
+    box-shadow: var(--kr-shadow-sm);
+}
+
+li + li { border-top: 1px solid var(--kr-border); }
+
+.computer, .device, .connect {
+    display: flex;
+    align-items: center;
+}
+
+.computer {
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    color: var(--kr-text);
+    text-decoration: none;
+}
+
+li:first-child .computer { border-radius: 1rem 1rem 0 0; }
+li:last-child .computer { border-end-start-radius: 1rem; border-end-end-radius: 1rem; }
+
+.device {
+    background: var(--kr-subtle);
+    border-radius: .75rem;
+    padding: .75rem;
+    --rz-icon-size: 1.375rem;
+}
+
+strong {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -.015em;
+    overflow-wrap: anywhere;
+}
+
+.connect {
+    gap: .5rem;
+    font-weight: 500;
+    color: var(--kr-text-secondary);
+}
+
+.computer:is(:hover, :focus-visible) {
+    color: var(--kr-text);
+    background: var(--kr-hover);
+}
+
+.computer:is(:hover, :focus-visible) .device {
+    background: var(--kr-primary);
+    color: var(--kr-on-primary);
+}
+
+.computer:is(:hover, :focus-visible) .connect { color: var(--kr-text); }
+.connect:dir(rtl) ::deep i { transform: scaleX(-1); }
+
+@media (max-width: 680px) {
+    header ::deep .kr-home-illustration, .connect span { display: none; }
+    .computer { padding: 1rem; gap: .75rem; }
+}

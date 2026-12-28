@@ -1,0 +1,50 @@
+@using HomeDeskGo.UI.Web.Client
+@using HomeDeskGo.UI.Web.Infrastructure.Hosting
+@{
+    bool desktop = HttpContext?.Request.Path.StartsWithSegments("/desktop") == true;
+    IComponentRenderMode? renderMode = !desktop && HttpContext?.AcceptsInteractiveRouting() == false
+        ? null : new InteractiveWebAssemblyRenderMode(true);
+}
+
+<!DOCTYPE html>
+<html lang="en" dir="@(themeService.RightToLeft.HasValue || themeService.RightToLeft == true ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <base href="/"/>
+    <link rel="stylesheet" href="@Assets["bootstrap/bootstrap.min.css"]"/>
+    <link rel="stylesheet" href="@Assets["HomeDeskGo.UI.Web.styles.css"]"/>
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]"/>
+    <ImportMap nonce="@BrowserSecurityHeaders.GetImportMapNonce(HttpContext)"/>
+    <RadzenTheme @rendermode="@renderMode" Theme="@(string.IsNullOrWhiteSpace(themeService.Theme) ? "standard" : themeService.Theme)"/>
+    <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin-wght-normal.woff2" crossorigin/>
+    <link rel="stylesheet" href="@Assets["app.css"]"/>
+    <HeadOutlet @rendermode="@renderMode"/>
+
+</head>
+
+<body>
+@if (desktop)
+{
+    @* The protected desktop route resolves the computer before starting the portal UI. *@
+    <Router AppAssembly="typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" />
+        </Found>
+    </Router>
+}
+else
+{
+    <Routes @rendermode="@renderMode"/>
+}
+
+@if (renderMode is not null)
+{
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_content/Radzen.Blazor/Radzen.Blazor.js"]"></script>
+    <script src="@Assets["js/helper.js"]"></script>
+    <script src="@Assets["js/passkeys.js"]"></script>
+}
+</body>
+
+</html>

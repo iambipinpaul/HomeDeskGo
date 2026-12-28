@@ -1,0 +1,76 @@
+name: Publish GHCR image
+
+on:
+  workflow_run:
+    workflows: [Application validation]
+    branches: [main]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'iambipinpaul/HomeDeskGo' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency: homedeskgo-ghcr-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Check that the validated revision is still current
+        id: revision
+        run: |
+          if [[ "$(git rev-parse HEAD)" == "$VALIDATED_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping publication because main has advanced."
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.revision.outputs.current == 'true'
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore the pinned FreeRDP browser assets
+        if: steps.revision.outputs.current == 'true'
+        shell: pwsh
+        run: ./scripts/setup-client.ps1
+
+      - name: Publish and inspect the private portal image
+        if: steps.revision.outputs.current == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repository="${GITHUB_REPOSITORY,,}"
+          package_api="$GITHUB_API_URL/users/$GITHUB_REPOSITORY_OWNER/packages/container/${repository#*/}"
+          status=$(curl --silent --show-error --output "$RUNNER_TEMP/ghcr-package.json" \
+            --write-out '%{http_code}' --header @- \
+            --header 'Accept: application/vnd.github+json' "$package_api" <<< "Authorization: Bearer $GH_TOKEN")
+          case "$status" in
+            200) jq --exit-status '.visibility == "private"' "$RUNNER_TEMP/ghcr-package.json" ;;
+            404) echo 'New GHCR packages are private by default.' ;;
+            *) echo "Cannot verify package privacy (HTTP $status)."; exit 1 ;;
+          esac
+
+          printf '%s\n' "$GH_TOKEN" | env -u GH_TOKEN dotnet run --project build/_build.csproj -c Release -- \
+            --target BuildAndPublishDockerImage
+
+          gh api "$package_api" --jq '.visibility' | grep --line-regexp private
+          gh api "$package_api/versions?per_page=100" |
+            jq -e --arg sha "sha-$VALIDATED_SHA" \
+              'any(.[]; (.metadata.container.tags // []) | index($sha) != null and index("latest") != null)'
+          echo "Published private image ghcr.io/$repository:sha-$VALIDATED_SHA and latest" >> "$GITHUB_STEP_SUMMARY"

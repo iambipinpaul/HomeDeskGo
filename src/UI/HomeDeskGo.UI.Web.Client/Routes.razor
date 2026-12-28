@@ -1,0 +1,83 @@
+@using HomeDeskGo.UI.Web.Client.Common.Components.Brand
+@using HomeDeskGo.UI.Web.Client.Common.Components.Layout
+@using HomeDeskGo.UI.Web.Client.Features.Auth
+@using HomeDeskGo.UI.Web.Client.Features.RemoteDesktop
+@inject ThemeManager themeManager
+<RadzenComponents/>
+
+<InitializeSignalr />
+@if (IsRemoteDesktop)
+{
+    @* Keep the viewer mounted across layout changes. Leaving the isolated page requires a full navigation. *@
+    <MainLayout IsRemoteDesktop="true">
+        <Body>
+            @if (Computer is not null)
+            {
+                <DesktopViewer @key="Computer.Id" Computer="Computer" />
+            }
+            else
+            {
+                <p role="alert">This computer is no longer available. Select another computer from the list.</p>
+            }
+        </Body>
+    </MainLayout>
+}
+else
+{
+    <Router AppAssembly="typeof(MainLayout).Assembly" NotFoundPage="typeof(Features.NotFound)">
+        <Found Context="routeData">
+            @if (routeData.PageType == typeof(GoogleCallback))
+            {
+                @* Keep the public callback mounted during auth refresh. It has already used the one-time nonce. *@
+                <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+            }
+            else
+            {
+                <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+                    <NotAuthorized>
+                        @if (@context.User.Identity?.IsAuthenticated is true)
+                        {
+                            <p>You are not authorized to be here.</p>
+                        }
+                        else
+                        {
+                            <Login />
+                        }
+                    </NotAuthorized>
+                </AuthorizeRouteView>
+            }
+            <FocusOnNavigate RouteData="routeData" Selector="@("h1")"/>
+        </Found>
+    </Router>
+}
+
+@if (!ready && (RendererInfo.IsInteractive || AssignedRenderMode is not null))
+{
+    <div id="webassembly-loading-spinner" class="app-loading-container">
+        <LoadingIndicator />
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsRemoteDesktop { get; set; }
+    [Parameter] public ComputerSummary? Computer { get; set; }
+
+    private bool ready;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            await themeManager.InitializeAsync();
+        }
+        catch (JSException)
+        {
+            // The portal remains usable with the server-rendered theme.
+        }
+
+        ready = true;
+        StateHasChanged();
+    }
+}

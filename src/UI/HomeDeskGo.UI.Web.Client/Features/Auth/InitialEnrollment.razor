@@ -1,0 +1,69 @@
+@using HomeDeskGo.Contracts.Contracts.Auth
+
+<NavigationLock ConfirmExternalNavigation="GuardNavigation" OnBeforeInternalNavigation="CheckNavigation" />
+@if (!string.IsNullOrEmpty(error))
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false" role="alert">@error</RadzenAlert>
+}
+@if (expired)
+{
+    <RadzenButton Text="Start over" Click="@ReturnAsync" />
+}
+else if (codes is not null)
+{
+    <h1>Save your recovery codes</h1>
+    <p>Each code works once if you lose access to your authenticator. Store them somewhere private. These codes appear only once.</p>
+    <ul id="first-recovery-codes">
+        @foreach (string recoveryCode in codes)
+        {
+            <li @key="recoveryCode"><code>@recoveryCode</code></li>
+        }
+    </ul>
+    <p>Sign in again and wait for the next code in your authenticator. Each code works only once.</p>
+    <div class="rz-my-3">
+        <RadzenCheckBox TValue="bool" Name="FirstCodesSaved" @bind-Value="codesSaved" />
+        <RadzenLabel Component="FirstCodesSaved" Text="I have saved my recovery codes." />
+    </div>
+    <RadzenButton Text="Sign in again" Disabled="@(!codesSaved)" Click="@ReturnAsync" />
+}
+else
+{
+    @if (setup is not null)
+    {
+        <h1>Scan with your authenticator</h1>
+        <p>Scan this QR code with your authenticator app or enter the setup key manually.</p>
+        <img src="@QrImage" alt="Authenticator setup QR code" width="240" height="240" />
+        <p>Setup key <code id="first-setup-key">@setup.SharedKey</code></p>
+        <RadzenTemplateForm Data="@confirmation" Submit="@((TwoFactorRequest _) => ConfirmAsync())">
+            <RadzenLabel Text="Six-digit authenticator code" Component="FirstCode" />
+            <RadzenTextBox Name="FirstCode" @bind-Value="confirmation.Code" Disabled="busy" autocomplete="one-time-code" inputmode="numeric" class="rz-w-100" />
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Confirm setup" IsBusy="busy" class="rz-mt-3" />
+        </RadzenTemplateForm>
+    }
+    else
+    {
+        <h1>Set up two-factor authentication</h1>
+        <p>Before you can sign in, connect an authenticator app. You’ll need a code each time you sign in.</p>
+        <RadzenTemplateForm Data="@proof" Submit="@((TwoFactorManagementRequest _) => SetupAsync())">
+            @if (Challenge.Enrollment == InitialEnrollmentProof.Password)
+            {
+                <RadzenLabel Text="Current password" Component="FirstPassword" />
+                <RadzenPassword Name="FirstPassword" @bind-Value="proof.Password" Disabled="busy" autocomplete="current-password" class="rz-w-100" />
+            }
+            else if (Challenge.Enrollment == InitialEnrollmentProof.Email)
+            {
+                <p>Verify your email address first.</p>
+                <RadzenButton ButtonType="ButtonType.Button" Text="Send verification code" Click="@SendEmailAsync" Disabled="busy" ButtonStyle="ButtonStyle.Light" />
+                @if (proof.EnrollmentEmailId is not null)
+                {
+                    <p role="status">Enter the eight-digit code sent to your email.</p>
+                    <RadzenLabel Text="Email verification code" Component="FirstEmailCode" />
+                    <RadzenTextBox Name="FirstEmailCode" @bind-Value="proof.Code" Disabled="busy" autocomplete="one-time-code" inputmode="numeric" class="rz-w-100" />
+                }
+            }
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Set up authenticator" IsBusy="busy" class="rz-mt-3"
+                          Disabled="@(Challenge.Enrollment == InitialEnrollmentProof.Email && proof.EnrollmentEmailId is null)" />
+        </RadzenTemplateForm>
+    }
+    <RadzenButton Text="Start over" ButtonStyle="ButtonStyle.Light" Click="@ReturnAsync" Disabled="busy" class="rz-mt-2" />
+}

@@ -1,0 +1,17 @@
+@page "/desktop/{Id}"
+@using HomeDeskGo.Backend.Features.RemoteDesktop
+@using HomeDeskGo.Contracts.Common.Auth.Permissions
+@using HomeDeskGo.UI.Web.Client
+@using HomeDeskGo.UI.Web.Infrastructure.Auth
+@attribute [RequireServerPermission(PermissionAction.Connect, PermissionResource.RemoteDesktop)]
+@attribute [ExcludeFromInteractiveRouting]
+@inject ComputerCatalog Catalog
+
+@{
+    var selected = Catalog.Computers.FirstOrDefault(pc => pc.Id.Equals(Id, StringComparison.OrdinalIgnoreCase));
+}
+<Routes IsRemoteDesktop="true" Computer="selected" @rendermode="InteractiveWebAssembly" />
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+}

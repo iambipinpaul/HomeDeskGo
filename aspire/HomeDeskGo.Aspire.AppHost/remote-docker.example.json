@@ -1,0 +1,7 @@
+{
+  "RemoteDocker": {
+    "DockerHost": "ssh://deploy@docker.example.invalid",
+    "SshUser": "deploy",
+    "SshKeyFile": "/absolute/path/to/id_ed25519"
+  }
+}

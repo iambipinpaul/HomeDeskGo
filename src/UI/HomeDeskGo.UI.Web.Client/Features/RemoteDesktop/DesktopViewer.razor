@@ -1,0 +1,48 @@
+<section class="desktop-viewer" @ref="viewer" aria-label="Remote desktop" data-state="Disconnected">
+    <div class="desktop-toolbar" tabindex="-1">
+        <strong><RadzenIcon Icon="desktop_windows" /><span title="@Computer.Name">@Computer.Name</span></strong>
+        <span class="desktop-status" role="status">Disconnected</span>
+        <span class="desktop-hint" aria-live="polite"></span>
+        <div class="desktop-actions" hidden>
+            <button type="button" data-fullscreen aria-pressed="false" disabled
+                    title="Move to or tap the top center, or press Ctrl+Alt+Home for controls. Press Esc to exit.">
+                <RadzenIcon Icon="fullscreen" class="enter-fullscreen" aria-hidden="true" />
+                <RadzenIcon Icon="fullscreen_exit" class="exit-fullscreen" aria-hidden="true" />
+                <span>Fullscreen</span>
+            </button>
+            <button type="button" data-disconnect title="Disconnect">
+                <RadzenIcon Icon="link_off" aria-hidden="true" />
+                <span>Disconnect</span>
+            </button>
+        </div>
+    </div>
+
+    <p class="desktop-message" aria-live="polite">Enter your Windows credentials for this PC.</p>
+    @if (initializationFailed)
+    {
+        <p role="alert">The desktop viewer could not load. Reload the page to try again.</p>
+    }
+
+    @* No field names or Blazor bindings. Only the browser's submit handler reads Windows credentials. *@
+    <form autocomplete="off">
+        <fieldset disabled>
+            <label>Username
+                <input data-username required autocomplete="off" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label>Password
+                <input type="password" required autocomplete="off" />
+            </label>
+            <label>Domain (optional)
+                <input data-domain autocomplete="off" autocapitalize="none" spellcheck="false" />
+            </label>
+            <div class="desktop-media">
+                <label><input type="checkbox" data-audio checked /> Play remote audio</label>
+                <label><input type="checkbox" data-microphone checked autocomplete="off" /> Share microphone for this session</label>
+            </div>
+            <button type="submit">Connect</button>
+        </fieldset>
+    </form>
+
+    <iframe title="Remote desktop session" src="about:blank" hidden
+            allow="cross-origin-isolated; autoplay 'self'; microphone 'none'; fullscreen 'none'"></iframe>
+</section>

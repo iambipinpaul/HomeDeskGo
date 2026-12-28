@@ -1,0 +1,86 @@
+@using HomeDeskGo.UI.Web.Client.Common.Models
+@using HomeDeskGo.UI.Web.Client.Common.Permissions
+@attribute [Route(RoutePath)]
+@attribute [MustHavePermission(PermissionAction.View, PermissionResource.Tenants)]
+
+
+<AuthorizeView Policy="@(UiPermissionPolicy.NameFor(PermissionAction.Create, PermissionResource.Tenants))">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem"
+                 JustifyContent="JustifyContent.End" class="mt-1 mb-2">
+        <RadzenButton Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Icon="add_circle_outline" Text="Tenant"
+                      Click="@Add" />
+    </RadzenStack>
+</AuthorizeView>
+
+
+<RadzenDataGrid Responsive="true" ShowCellDataAsTooltip="LocalAppState.ShowCellDataAsTooltip" @ref="@grid"
+                Density="LocalAppState.Density" AllowColumnResize="LocalAppState.AllowColumnResize" IsLoading="@list.IsLoading"
+                Count="@list.Page.TotalCount" LoadData="@list.LoadAsync" AllowSorting="true" Data="@list.Page.Items"
+                AllowFiltering="true" AllowPaging="true" PageSize="@list.PageSize"
+                PagerHorizontalAlign="HorizontalAlign.Center">
+    <Columns>
+
+        <RadzenDataGridColumn Property="Name" Title="Name" />
+        <RadzenDataGridColumn Property="Identifier" Title="Identifier">
+            <Template Context="data">
+                @if (urls.CanUseTenantIdentifier(data.Identifier))
+                {
+                    <RadzenLink Path="@urls.GetTenantUiUri(data.Identifier).AbsoluteUri" Text="@data.Identifier"
+                                target="_blank" />
+                }
+                else
+                {
+                    @data.Identifier
+                }
+            </Template>
+        </RadzenDataGridColumn>
+
+        <RadzenDataGridColumn Property="AdminEmail" Title="Admin Email" />
+        <RadzenDataGridColumn Property="ValidUpto" Title="Expires (your time)" Filterable="false">
+            <Template Context="data">
+                @if (data.ValidUpto == DateTime.MaxValue)
+                {
+                    <span>No expiry</span>
+                }
+                else if (RendererInfo.IsInteractive)
+                {
+                    @data.ValidUpto.ToString(LocalAppState.DateTimeFormat)
+                }
+                else
+                {
+                    <span>…</span>
+                }
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn Property="IsActive" Title="IsActive" />
+
+        <RadzenDataGridColumn Title="Created By" Frozen="true" Sortable="false" Filterable="false"
+                              TextAlign="TextAlign.Center">
+            <Template Context="data">
+                @if (data.CreatedBy is not null)
+                {
+                    @(data.CreatedBy.FirstName + " " + @data.CreatedBy.LastName)
+                }
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn Title="Actions" Filterable="false" Sortable="false" TextAlign="TextAlign.Right"
+                              Frozen="true" Width="9.28vw" FrozenPosition="FrozenColumnPosition.Right">
+            <Template Context="data">
+                <RadzenSplitButton ButtonStyle="ButtonStyle.Light" Shade="Shade.Lighter" Variant="Variant.Flat"
+                                   AlwaysOpenPopup="true" Click="@(args => ActionClicked(args, data))" Text="Actions"
+                                   Icon="settings_applications" Style="margin-right: 4px">
+                    <ChildContent>
+                        <AuthorizeView
+                            Policy="@(UiPermissionPolicy.NameFor(PermissionAction.Update, PermissionResource.Tenants))">
+                            <RadzenSplitButtonItem Text="Edit" Value="@PermissionAction.Update" Icon="edit" />
+                        </AuthorizeView>
+                        <AuthorizeView
+                            Policy="@(UiPermissionPolicy.NameFor(PermissionAction.Delete, PermissionResource.Tenants))">
+                            <RadzenSplitButtonItem Text="Delete" Value="@PermissionAction.Delete" Icon="delete" />
+                        </AuthorizeView>
+                    </ChildContent>
+                </RadzenSplitButton>
+            </Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>

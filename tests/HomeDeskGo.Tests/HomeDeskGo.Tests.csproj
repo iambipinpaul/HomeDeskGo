@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <None Include="../../docs/compose.example.yaml" Link="compose.example.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../build/UpstreamReleaseBranch.cs" Link="Build/UpstreamReleaseBranch.cs"
+             Condition="Exists('../../build/UpstreamReleaseBranch.cs')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/HomeDeskGo.Backend/HomeDeskGo.Backend.csproj" />
+    <ProjectReference Include="../../src/HomeDeskGo.Backend.Migrator/HomeDeskGo.Backend.Migrator.csproj" />
+    <ProjectReference Include="../../src/UI/HomeDeskGo.UI.Web/HomeDeskGo.UI.Web.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,48 @@
+﻿@page "/Error"
+@using System.Diagnostics
+@using Microsoft.AspNetCore.Diagnostics
+@using Microsoft.AspNetCore.Http.Extensions
+@attribute [ExcludeFromInteractiveRouting]
+@layout HomeDeskGo.UI.Web.Components.Layout.ErrorLayout
+
+<PageTitle>Error</PageTitle>
+
+<div style="display: flex; align-items: center; justify-content: center; min-height: 80vh; padding: 2rem;">
+    <div style="text-align: center; max-width: 500px;">
+        <RadzenIcon Icon="error_outline" Style="font-size: 5rem; color: var(--rz-danger);" />
+        <RadzenText TextStyle="TextStyle.DisplayH4" TagName="TagName.H1" class="rz-mt-4" Style="color: var(--rz-danger);">
+            Something went wrong
+        </RadzenText>
+        <RadzenText TextStyle="TextStyle.Body1" class="rz-mt-2" Style="color: var(--rz-text-secondary-color);">
+            An unexpected error occurred while processing your request. Please try again.
+        </RadzenText>
+
+        @if (ShowRequestId)
+        {
+            <RadzenText TextStyle="TextStyle.Caption" class="rz-mt-4" Style="color: var(--rz-text-disabled-color);">
+                Request ID: @RequestId
+            </RadzenText>
+        }
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Gap="1rem" class="rz-mt-6">
+            <a href="/" data-enhance-nav="false" class="rz-button rz-button-md rz-primary">Go Home</a>
+            <a href="@RetryUrl" data-enhance-nav="false" class="rz-button rz-button-md rz-light">Try Again</a>
+        </RadzenStack>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+    private string RetryUrl => HttpContext is { } context
+        ? UriHelper.BuildAbsolute(context.Request.Scheme, context.Request.Host, context.Request.PathBase,
+            context.Features.Get<IExceptionHandlerPathFeature>() is { Path: { } path }
+                ? new PathString(path) : context.Request.Path, context.Request.QueryString)
+        : "/Error";
+
+    protected override void OnInitialized()
+    {
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+    }
+}

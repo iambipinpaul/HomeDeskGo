@@ -1,0 +1,120 @@
+@using HomeDeskGo.UI.Web.Client.Common.Components.Brand
+@using HomeDeskGo.UI.Web.Client.Common.Models
+@inherits LayoutComponentBase
+<RadzenLayout class="@(IsRemoteDesktop ? "desktop-workspace" : null)" data-enhance-nav="@(IsRemoteDesktop ? "false" : null)"
+              Style="grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; grid-template-areas: 'rz-header rz-header rz-header' 'rz-sidebar rz-body rz-config-sidebar'">
+    <RadzenHeader>
+        <div class="portal-header">
+            <AuthorizeView>
+                <RadzenSidebarToggle Click="@(() => _sidebarExpanded = !_sidebarExpanded)" aria-label="Toggle navigation"
+                                     aria-expanded="@(_sidebarExpanded ? "true" : "false")" class="rz-m-0" />
+            </AuthorizeView>
+            <Logo />
+            <AuthorizeView>
+                @if (IsRemoteDesktop)
+                {
+                    <a class="page-name" href="/">← All computers</a>
+                }
+                else
+                {
+                    <span class="page-name">@LocalAppState.CurrentPageTitle</span>
+                }
+            </AuthorizeView>
+            <div class="header-tools">
+                <AuthorizeView>
+                    <span class="header-desktop-only"><TopRight ForceLoad="IsRemoteDesktop" /></span>
+                    <Notifications />
+                </AuthorizeView>
+                <RadzenSidebarToggle Icon="settings" Click="@(() => _configSidebarExpanded = !_configSidebarExpanded)"
+                                     aria-label="Settings" title="Settings" class="rz-m-0" />
+            </div>
+        </div>
+    </RadzenHeader>
+
+    <RadzenBody>
+        <PageTitle>@(IsRemoteDesktop ? "Remote desktop · HomeDesk Go" : LocalAppState.CurrentPageTitle)</PageTitle>
+        @Body
+    </RadzenBody>
+    <AuthorizeView>
+        @if (IsRemoteDesktop && _sidebarExpanded)
+        {
+            <button type="button" class="menu-backdrop" aria-label="Close navigation" @onclick="() => _sidebarExpanded = false"></button>
+        }
+        <RadzenSidebar @bind-Expanded="@_sidebarExpanded" inert="@(!_sidebarExpanded)" Style="display: flex; flex-direction: column">
+            <div class="menu-search">
+                <RadzenTextBox id="find" Placeholder="Search menu" type="search" @oninput="@FilterPanelMenu" class="rz-w-100" aria-label="Search menu"/>
+            </div>
+            <div class="menu-items">
+                <RadzenPanelMenu>
+                    <NavigationMenuItems Items="menus" Permissions="cachedPermissionsAsync" />
+                </RadzenPanelMenu>
+            </div>
+        </RadzenSidebar>
+    </AuthorizeView>
+
+    <RadzenSidebar Responsive="false" @bind-Expanded="@_configSidebarExpanded" inert="@(!_configSidebarExpanded)" class="kr-settings">
+        <RadzenStack class="rz-p-3" Gap="0">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-m-0">Settings</RadzenText>
+                <RadzenButton Icon="close" aria-label="Close settings" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click="@(() => _configSidebarExpanded = false)" />
+            </RadzenStack>
+
+            <div class="settings-account">
+                <TopRight ForceLoad="IsRemoteDesktop" OnNavigating="@(() => _configSidebarExpanded = false)" />
+            </div>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" class="rz-mt-3">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
+                    <RadzenLabel Text="Use WCAG compliant colors" Component="WCAG" Title="Use WCAG 2.2 AA compliant color swatches"/>
+                    <RadzenButton Icon="info" aria-label="About accessible colors" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.ExtraSmall" @ref="_wcagColorsInfo" Click="@(args => WcagColorsTooltip(_wcagColorsInfo.Element, new TooltipOptions() { Position = TooltipPosition.Left, Duration = null, Style = "background: var(--rz-base-900); color: var(--rz-base-100)" }))"/>
+                </RadzenStack>
+                <RadzenSwitch Value="@(themeService.Wcag == true)" Name="WCAG" Change="@(themeService.SetWcag)"/>
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" class="rz-mt-3">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem">
+                    <RadzenLabel Text="Enable RTL directionality" Component="RTL" Title="Use right to left direction for languages that are written from the right to the left (like Arabic)"/>
+                    <RadzenButton Icon="info" aria-label="About right-to-left layout" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.ExtraSmall" @ref="_rtlInfo" Click="@(args => RtlTooltip(_rtlInfo.Element, new TooltipOptions() { Position = TooltipPosition.Left, Duration = null, Style = "background: var(--rz-base-900); color: var(--rz-base-100)" }))"/>
+                </RadzenStack>
+                <RadzenSwitch Value="@(themeService.RightToLeft == true)" Name="RTL" Change="@(themeService.SetRightToLeft)"/>
+            </RadzenStack>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" class="rz-mt-3">
+                <RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-m-0">Theme</RadzenText>
+            </RadzenStack>
+
+            <RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Start" Gap="0.25rem" class="rz-mt-2">
+                <RadzenRadioButtonList TValue="ThemeManager.ThemePreference" Orientation="Orientation.Vertical" aria-label="Theme"
+                                       Value="@themeManager.CurrentPreference" ValueChanged="@themeManager.SetThemePreference">
+                    <Items>
+                        <RadzenRadioButtonListItem Text="Auto (System)" Value="ThemeManager.ThemePreference.Auto"/>
+                        <RadzenRadioButtonListItem Text="Light" Value="ThemeManager.ThemePreference.Light"/>
+                        <RadzenRadioButtonListItem Text="Dark" Value="ThemeManager.ThemePreference.Dark"/>
+                    </Items>
+                </RadzenRadioButtonList>
+            </RadzenStack>
+
+        </RadzenStack>
+    </RadzenSidebar>
+</RadzenLayout>
+
+@code {
+    [Parameter] public bool IsRemoteDesktop { get; set; }
+
+    void WcagColorsTooltip(ElementReference elementReference, TooltipOptions? options = null) => tooltipService.Open(elementReference, ds =>
+        @<div Style="width: 280px; white-space: normal; padding: 20px;">
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H4" Style="color: currentColor;">WCAG Compliant Colors</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: currentColor;">Enable to preview themes with WCAG 2.2 AA compliant color swatches.</RadzenText>
+        </div>, options);
+
+    void RtlTooltip(ElementReference elementReference, TooltipOptions? options = null) => tooltipService.Open(elementReference, ds =>
+        @<div Style="width: 280px; white-space: normal; padding: 20px;">
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H4" Style="color: currentColor;">RTL directionality</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: currentColor;">Use right to left direction for languages that are written from the right to the left (like Arabic).</RadzenText>
+        </div>, options);
+}
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>

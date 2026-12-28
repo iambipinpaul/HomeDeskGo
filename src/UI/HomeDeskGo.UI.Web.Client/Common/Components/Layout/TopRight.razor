@@ -1,0 +1,17 @@
+@using HomeDeskGo.Contracts.Common.Extensions
+<AuthorizeView>
+    <Authorizing>
+        <text>Checking session…</text>
+    </Authorizing>
+    <Authorized>
+        <RadzenSplitButton AlwaysOpenPopup="true" Click="@SplitButtonClick" Text="@context.User.GetFullName()"
+                           Icon="account_circle" ButtonStyle="ButtonStyle.Base">
+            <RadzenSplitButtonItem Text="Sign out" Value="Logout" Icon="logout"/>
+            <RadzenSplitButtonItem Text="Change password" Value="ChangePassword" Icon="lock"/>
+            <RadzenSplitButtonItem Text="Appearance" Value="Appearance" Icon="contrast"/>
+        </RadzenSplitButton>
+    </Authorized>
+    <NotAuthorized>
+        <RadzenButton Click="@(() => NavigateToLogin())" Text="Sign in" Style="margin-right: 4px"></RadzenButton>
+    </NotAuthorized>
+</AuthorizeView>

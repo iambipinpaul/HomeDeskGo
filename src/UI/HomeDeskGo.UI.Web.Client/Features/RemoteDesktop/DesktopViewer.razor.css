@@ -1,0 +1,294 @@
+.desktop-viewer {
+    overflow: hidden;
+    background: var(--kr-surface);
+    border: 1px solid var(--kr-border);
+    border-radius: 12px;
+    box-shadow: var(--kr-shadow-sm);
+    color: var(--kr-text);
+}
+
+/* Give the credentials form a readable width, then let the active session fill the page. */
+.desktop-viewer:has(form:not([hidden])) {
+    max-width: 30rem;
+    margin: clamp(1rem, 7vh, 6rem) auto 0;
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    border-radius: 1rem;
+}
+
+.desktop-viewer:has(form:not([hidden])) .desktop-toolbar {
+    padding: 0;
+    border: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.desktop-viewer:has(form:not([hidden])) strong {
+    font-size: 1.375rem;
+    letter-spacing: -.025em;
+    font-weight: 600;
+}
+
+.desktop-viewer:has(form:not([hidden])) p { margin: .75rem 0 1.5rem; }
+
+.desktop-viewer [hidden], .desktop-hint:empty, .desktop-message:empty { display: none; }
+
+.desktop-toolbar, strong, .desktop-actions {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+}
+
+.desktop-toolbar {
+    padding: .375rem .875rem;
+    border-bottom: 1px solid var(--kr-border);
+}
+
+strong { min-width: 0; overflow-wrap: anywhere; }
+.desktop-actions { margin-inline-start: auto; flex-shrink: 0; }
+
+/* Always show the full name before connecting. Leave room for controls in a session. */
+.desktop-viewer:has(iframe:not([hidden])) strong span {
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.desktop-hint {
+    flex: 1;
+    color: var(--kr-text-secondary);
+    font-size: .8125rem;
+    text-align: center;
+}
+
+.desktop-status {
+    background: var(--kr-subtle);
+    color: var(--kr-text-secondary);
+    font-size: .8rem;
+    font-weight: 600;
+    border-radius: 2rem;
+    padding: .2rem .625rem;
+}
+
+[data-state="Connected"] .desktop-status {
+    background: var(--kr-success-soft);
+    color: var(--kr-success-strong);
+}
+
+[data-state="Connecting"] .desktop-status {
+    background: var(--kr-info-soft);
+    color: var(--kr-info-strong);
+}
+
+[data-state="Error"] .desktop-status {
+    background: var(--kr-error-soft);
+    color: var(--kr-error-strong);
+}
+
+p {
+    margin: .875rem 1.25rem;
+    color: var(--kr-text-secondary);
+    font-size: .9rem;
+}
+
+[data-state="Error"] p, p[role="alert"] { color: var(--kr-error); }
+
+fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0;
+}
+
+label {
+    display: grid;
+    gap: .4rem;
+    font-weight: 500;
+    font-size: .875rem;
+}
+
+.desktop-media {
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .75rem;
+    margin-block: .25rem .5rem;
+}
+
+.desktop-media label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.desktop-media input {
+    margin: 0;
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--kr-primary);
+}
+
+input:not([type="checkbox"]), button {
+    min-width: 0;
+    border: 1px solid var(--kr-border-strong);
+    border-radius: var(--rz-border-radius);
+    background: var(--kr-surface);
+    padding: .6rem .8rem;
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+}
+
+input:not([type="checkbox"]), button[type="submit"] { height: 2.75rem; }
+button { font-size: .875rem; font-weight: 600; }
+button:hover:enabled { background: var(--kr-hover); }
+button:disabled { opacity: .6; }
+
+button[type="submit"] {
+    background: var(--kr-primary);
+    border-color: transparent;
+    color: var(--kr-on-primary);
+    padding-inline: 1.5rem;
+}
+
+button[type="submit"]:hover:enabled { background: var(--kr-primary-hover); }
+
+:focus-visible { outline: 2px solid var(--kr-focus); outline-offset: 2px; }
+
+.desktop-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    padding: .5rem .75rem;
+    min-height: 2.375rem;
+    border-color: var(--kr-border);
+}
+
+.desktop-actions button ::deep .rzi { font-size: 1.125rem; }
+[data-fullscreen][aria-pressed="false"] ::deep .exit-fullscreen,
+[data-fullscreen][aria-pressed="true"] ::deep .enter-fullscreen { display: none; }
+[data-disconnect] { color: var(--kr-error); }
+[data-disconnect]:hover:enabled { background: var(--kr-error-soft); }
+
+/* The portal grid reserves space for the header. Keep the same iframe mounted
+   and let the remote canvas scale to the remaining space at its own aspect. */
+.desktop-viewer:has(iframe:not([hidden])):not(:fullscreen) {
+    position: relative;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+iframe {
+    display: block;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border: 0;
+    background: var(--kr-ink);
+}
+
+.desktop-viewer:fullscreen {
+    border: 0;
+    border-radius: 0;
+    background: var(--kr-ink);
+}
+
+.desktop-viewer:fullscreen iframe {
+    height: 100%;
+}
+
+.desktop-viewer:fullscreen .desktop-message,
+.desktop-viewer:fullscreen .desktop-hint,
+.desktop-viewer:fullscreen .desktop-toolbar strong,
+.desktop-viewer:fullscreen .desktop-status {
+    display: none;
+}
+
+/* Keep the controls in tab order without reserving space above the desktop. */
+.desktop-viewer:fullscreen .desktop-toolbar {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 50%;
+    width: max-content;
+    max-width: 100%;
+    transform: translate(-50%, -100%);
+    padding: .5rem;
+    background: var(--kr-surface);
+    border-radius: 0 0 .75rem .75rem;
+    outline: none;
+}
+
+.desktop-viewer:fullscreen .desktop-toolbar::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8rem;
+    height: 6px;
+}
+
+@media (pointer: coarse), (max-width: 31rem) {
+    .desktop-actions button { min-height: 2.75rem; }
+}
+
+@media (pointer: coarse) {
+    .desktop-viewer:fullscreen .desktop-toolbar::after { height: 24px; }
+}
+
+.desktop-viewer:fullscreen .desktop-toolbar:is(:hover, :focus-within) {
+    transform: translate(-50%, 0);
+    box-shadow: var(--kr-shadow-sm);
+}
+
+.desktop-viewer:fullscreen .desktop-toolbar:is(:hover, :focus-within) ~ .desktop-message:not(:empty) {
+    display: block;
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    padding: .5rem;
+    background: var(--kr-surface);
+    text-align: center;
+    pointer-events: none;
+}
+
+/* On narrow viewers, keep the first tap from shifting the remote desktop. */
+@container (max-width: 55rem) {
+    .desktop-hint {
+        position: absolute;
+        inset-inline: .75rem;
+        bottom: 1rem;
+        margin: auto;
+        width: fit-content;
+        max-width: calc(100% - 1.5rem);
+        padding: .5rem .875rem;
+        background: var(--kr-surface);
+        border: 1px solid var(--kr-border);
+        border-radius: .75rem;
+        box-shadow: var(--kr-shadow-raised);
+        pointer-events: none;
+    }
+}
+
+@container (max-width: 31rem) {
+    .desktop-toolbar { gap: .375rem; padding: .25rem .5rem; }
+    .desktop-actions { gap: .5rem; }
+    .desktop-actions button { width: 2.75rem; height: 2.75rem; }
+    .desktop-actions button ::deep .rzi { font-size: 1.375rem; }
+    .desktop-actions button span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+@media (max-width: 560px) {
+    .desktop-viewer:has(form:not([hidden])) { margin-block-start: 1rem; }
+    input:not([type="checkbox"]) { font-size: 1rem; }
+}

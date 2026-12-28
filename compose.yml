@@ -1,0 +1,55 @@
+# Fill in these values in your private copy. Use $$ for a literal dollar sign.
+x-settings:
+  image: &image ghcr.io/iambipinpaul/homedeskgo:replace-with-release-tag
+  database-password: &db-password ''
+  admin-email: &admin-email 'admin@example.com'
+  admin-password: &admin-password ''  # Clear after the first successful sign-in.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: homedeskgo
+      POSTGRES_PASSWORD: *db-password
+    volumes:
+      - database:/var/lib/postgresql/data
+      - type: image
+        source: *image
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        image:
+          subpath: app/postgres-init
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "homedeskgo"]
+      interval: 5s
+      retries: 18
+
+  web:
+    image: *image
+    command: ["home"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8443:8443"  # Block direct public access at the firewall.
+    environment:
+      ConnectionStrings__appDb: Host=postgres;Database=homedeskgo;Username=homedeskgo;GSS Encryption Mode=Disable
+      PGPASSWORD: *db-password
+      Bootstrap__RootEmail: *admin-email
+      Bootstrap__RootPassword: *admin-password
+      # For a proxy use your HTTPS URL, its IP and private HTTP port 8080.
+      Urls__RootUiUrl: https://localhost:8443
+      # ReverseProxy__KnownProxies__0: 172.18.0.1
+      # Optional PC. Use a private address reachable from the container.
+      # Rdp__Computers__0__Id: office
+      # Rdp__Computers__0__Name: Office PC
+      # Rdp__Computers__0__Host: office.example.invalid
+      # Rdp__Computers__0__Port: 3389
+    volumes:
+      - portal:/home/app
+
+volumes:
+  database:
+  portal:

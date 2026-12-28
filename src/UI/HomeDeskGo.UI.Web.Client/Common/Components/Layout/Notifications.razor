@@ -1,0 +1,23 @@
+﻿@using Radzen.Blazor.Rendering;
+<RadzenButton ButtonStyle="ButtonStyle.Light" Shade="Shade.Lighter" Variant="Variant.Outlined" @ref="button"
+              Icon="notifications" aria-label="Notifications" Click="@(args => popup.ToggleAsync(button.Element))"/>
+
+<Popup @ref="popup" Lazy="true"
+       Style="display:none;position:absolute;max-height:300px;width:min(600px,90vw);overflow:auto;padding:1rem;border:var(--rz-panel-border);background-color:var(--rz-panel-background-color);">
+    <ChildContent>
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">Notifications</RadzenText>
+        @if (_messages.Count == 0)
+        {
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">No notifications yet.</RadzenText>
+        }
+        else
+        {
+            <ul class="rz-m-0">
+                @foreach (var message in _messages)
+                {
+                    <li>@message</li>
+                }
+            </ul>
+        }
+    </ChildContent>
+</Popup>

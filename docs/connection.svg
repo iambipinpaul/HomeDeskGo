@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 116" role="img" aria-labelledby="title">
+  <title id="title">Your browser connects over HTTPS to HomeDesk Go on your VPS. The VPS reaches your computer over Tailscale.</title>
+  <style>
+    svg { color: #111111 }
+    .panel { fill: #F7F7F5 }
+    text { font: 600 16px system-ui, sans-serif; fill: currentColor; text-anchor: middle }
+    .link { font-size: 14px; font-weight: 500 }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #FFFFFF }
+      .panel { fill: #202020 }
+    }
+  </style>
+  <rect class="panel" width="600" height="116" rx="16"/>
+  <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="59" y="27" width="42" height="32" rx="5"/>
+    <path d="M59 36H101M65 31.5h.2M70 31.5h.2M75 31.5h.2"/>
+    <path d="m77 42 4 12 2-5 6-2Z" fill="currentColor" stroke-width="1.5"/>
+    <rect x="499" y="25" width="42" height="29" rx="4"/>
+    <path d="M520 54v8m-10 0h20m-25-14h30"/>
+    <path d="M125 49h130m-6-5 6 5-6 5m96-5h130m-6-5 6 5-6 5" stroke-width="1.8"/>
+  </g>
+  <path transform="translate(276 20) scale(1.5)" fill="currentColor" fill-rule="evenodd"
+        d="M4 2h24a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-10v3h5a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 1 0-3h5v-3H4a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Zm12 4-9 7h2v7h5v-5h4v5h5v-7h2Z"/>
+  <text x="80" y="91">Browser</text>
+  <text class="link" x="190" y="38">HTTPS</text>
+  <text x="300" y="91">Your VPS</text>
+  <text class="link" x="410" y="38">Tailscale</text>
+  <text x="520" y="91">Home PC</text>
+</svg>

@@ -1,0 +1,25 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAspireHost>true</IsAspireHost>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+    <UserSecretsId>4d01f363-c990-4a2f-8c3f-63f87ad35616</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AditiKraft.Aspire.Hosting.RemoteDocker" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <!-- StreamJsonRpc still requests an older MessagePack release. -->
+    <PackageReference Include="MessagePack" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\UI\HomeDeskGo.UI.Web\HomeDeskGo.UI.Web.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,88 @@
+# Run the matching migrator once before starting this single-host image.
+# Supply the named variables through your deployment secret provider.
+# See homedesk-go.md for required values and first-run steps.
+# Route HTTPS and WebSocket upgrades to homedeskgo:8080 on the private network.
+services:
+  homedeskgo:
+    image: ${HOMEDESKGO_IMAGE:?Supply the private image and release tag or digest}
+    restart: unless-stopped
+    depends_on:
+      mfa-init:
+        condition: service_completed_successfully
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_HTTP_PORTS=8080
+      - Urls__RootUiUrl
+      - Urls__TenantBaseDomain=${Urls__TenantBaseDomain:-}
+      - Urls__ServerApiBaseUrl=${Urls__ServerApiBaseUrl:-http://127.0.0.1:8080}
+      - ReverseProxy__KnownProxies__0
+      - ReverseProxy__KnownNetworks__0
+      - ConnectionStrings__appDb
+      - SecuritySettings__JwtSettings__Key
+      - Bootstrap__RootEmail
+      - Bootstrap__RootPassword
+      - TickerQBasicAuth__Username
+      - TickerQBasicAuth__Password
+      - SMTPEmailSettings__Host
+      - SMTPEmailSettings__Port
+      - SMTPEmailSettings__UserName
+      - SMTPEmailSettings__Password
+      - SMTPEmailSettings__SenderEmail
+      - SMTPEmailSettings__SenderName
+      - TwoFactor__KeyRingPath=/keys
+      - TwoFactor__KeyEncryptionCertificatePath=/cert/mfa.pfx
+      - TwoFactor__KeyEncryptionCertificatePassword
+      - Authentication__Google__ClientId
+      - Authentication__Google__ClientSecret
+      - Rdp__Computers__0__Id
+      - Rdp__Computers__0__Name
+      - Rdp__Computers__0__Host
+      - Rdp__Computers__0__Port
+    volumes:
+      - mfa-cert:/cert:ro
+      - mfa-keys:/keys
+
+  # Create the MFA certificate once and reuse it on each start.
+  # Keep both volumes and the original password together across deployments.
+  mfa-init:
+    image: alpine/openssl@sha256:72ac6c059a033219aa3360ed623af5f77e875f03e8ed652c6a122b40c940e272
+    network_mode: none
+    user: "0:0"
+    restart: "no"
+    environment:
+      APP_UID: "1654"  # Change if the web host runs under a different Linux user ID.
+      PFX_PASSWORD: ${TwoFactor__KeyEncryptionCertificatePassword:?Supply the certificate password}
+    volumes:
+      - mfa-cert:/cert
+      - mfa-keys:/keys
+    tmpfs:
+      - /work
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        if [ ! -s /cert/mfa.pfx ]; then
+          if [ -n "$$(ls -A /keys)" ] || [ -e /cert/mfa.pfx ]; then
+            echo "Restore the original MFA certificate from backup." >&2
+            exit 1
+          fi
+          openssl req -x509 -newkey rsa:3072 -noenc -sha256 -days 1825 \
+            -subj "/CN=HomeDesk Go Data Protection" \
+            -keyout /work/key.pem -out /work/cert.pem
+          openssl pkcs12 -export -in /work/cert.pem -inkey /work/key.pem \
+            -passout env:PFX_PASSWORD -out /cert/mfa.pfx.new
+          mv /cert/mfa.pfx.new /cert/mfa.pfx
+        fi
+        openssl pkcs12 -in /cert/mfa.pfx -passin env:PFX_PASSWORD -noout
+        chown "$$APP_UID" /cert /cert/mfa.pfx /keys
+        chmod 700 /cert /keys
+        chmod 400 /cert/mfa.pfx
+
+networks:
+  default:
+    external: true
+    name: ${PROXY_NETWORK:?Supply the private ingress network}
+
+volumes:
+  mfa-cert:
+  mfa-keys:

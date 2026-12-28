@@ -1,0 +1,61 @@
+# Edit this section in your private copy. Write $$ for a literal dollar sign.
+x-settings:
+  portal-url: &url 'https://desk.example.com'
+  proxy-network: &network 'proxy'          # Existing Docker network.
+  proxy-ip: &proxy '172.20.0.2'            # Proxy container IP on that network.
+  pc-host: &pc 'home-pc.example.invalid'   # Your computer's Tailscale IP.
+  admin-email: &email 'admin@example.com'
+  admin-password: &admin-password ''       # Clear after the first successful sign-in.
+  database-password: &db-password ''
+  image: &image ghcr.io/iambipinpaul/homedeskgo:latest
+
+services:
+  homedeskgo:
+    image: *image
+    command: ["home"]
+    restart: unless-stopped
+    networks: [default, proxy]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      Urls__RootUiUrl: *url
+      ReverseProxy__KnownProxies__0: *proxy
+      Bootstrap__RootEmail: *email
+      Bootstrap__RootPassword: *admin-password
+      ConnectionStrings__appDb: Host=postgres;Database=homedeskgo;Username=homedeskgo;GSS Encryption Mode=Disable
+      PGPASSWORD: *db-password
+      Rdp__Computers__0__Id: home
+      Rdp__Computers__0__Name: Home PC
+      Rdp__Computers__0__Host: *pc
+      Rdp__Computers__0__Port: 3389
+    volumes:
+      - portal:/home/app
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: homedeskgo
+      POSTGRES_PASSWORD: *db-password
+    volumes:
+      - database:/var/lib/postgresql/data
+      - type: image
+        source: *image
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        image:
+          subpath: app/postgres-init
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "homedeskgo"]
+      interval: 5s
+      retries: 18
+
+networks:
+  proxy:
+    external: true
+    name: *network
+
+volumes:
+  portal:
+  database:

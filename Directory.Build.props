@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Bipin Paul</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+    <!-- Git ignores do not prevent the Web SDK from publishing files under wwwroot. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/appsettings.Local*.json;**/appsettings.*.Local.json;**/secrets.json</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/.env;**/.env.*;**/key-*.xml;**/*.pfx;**/*.p12;**/*.pem;**/*.key</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

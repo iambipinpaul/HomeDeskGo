@@ -1,0 +1,60 @@
+@page "/"
+@using System.Net
+@using HomeDeskGo.UI.Web.Client.Common.Components.Brand
+@using HomeDeskGo.UI.Web.Client.Infrastructure.Auth
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<PageTitle>Computers · HomeDesk Go</PageTitle>
+
+<section class="computers" aria-labelledby="computers-heading">
+    <header>
+        <div>
+            <h1 id="computers-heading">Computers</h1>
+            @if (computers is { IsError: false, Data.Count: > 0 })
+            {
+                <p>Choose a computer to open a remote desktop.</p>
+            }
+        </div>
+        <HomeIllustration />
+    </header>
+    @if (computers is null)
+    {
+        <p role="status">Loading computers…</p>
+    }
+    else if (computers.StatusCode == (int)HttpStatusCode.PreconditionFailed)
+    {
+        <p role="alert">@LoginIdentity.ChangedMessage</p>
+        <RadzenButton Text="Reload page" Click="ReloadPage" />
+    }
+    else if (computers.StatusCode == (int)HttpStatusCode.Forbidden)
+    {
+        <p role="alert">Your account doesn’t have remote desktop access. Ask an administrator for access.</p>
+    }
+    else if (computers.IsError || computers.Data is null)
+    {
+        <p role="alert">We couldn’t load your computers.</p>
+        <RadzenButton Text="Try again" Click="LoadAsync" />
+    }
+    else if (computers.Data.Count == 0)
+    {
+        <p>No computers have been configured yet. Add a computer in the server settings to get started.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (ComputerSummary computer in computers.Data)
+            {
+                <li @key="computer.Id">
+                    <a class="computer" href="@($"/desktop/{computer.Id}")" data-enhance-nav="false">
+                        <span class="device" aria-hidden="true"><RadzenIcon Icon="desktop_windows" /></span>
+                        <strong>@computer.Name</strong>
+                        <span class="connect" aria-hidden="true">
+                            <span>Connect</span>
+                            <RadzenIcon Icon="arrow_forward" />
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</section>

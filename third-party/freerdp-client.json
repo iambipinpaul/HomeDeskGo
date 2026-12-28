@@ -1,0 +1,8 @@
+{
+  "repository": "congzhangzh/rdp-release-kit",
+  "release": "web-20261106.8-b58d7544318f",
+  "url": "https://github.com/congzhangzh/rdp-release-kit/releases/download/web-20261106.8-b58d7544318f/freerdp-web-page.zip",
+  "sha256": "e03729be39e7203293016093318d9b005572d1dfd8335b4b26ffa9d69b29e255",
+  "freerdpSourceCommit": "cdd9b8b412acdad501f63c24db98dd9661ec26ce",
+  "description": "Contributor-built FreeRDP WASM preview. The original JS/WASM and bundled license notices are copied without modification. This is not the stock FreeRDP 3.33.0 binary."
+}

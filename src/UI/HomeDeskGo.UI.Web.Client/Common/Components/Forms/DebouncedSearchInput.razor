@@ -1,0 +1,19 @@
+@using HomeDeskGo.UI.Web.Client.Common.Components.Brand
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+    <RadzenStack Style="width: 10%;" AlignItems="AlignItems.End" JustifyContent="JustifyContent.Right">
+        @if (IsLoading)
+        {
+            <LoadingIndicator />
+        }
+
+    </RadzenStack>
+    <RadzenStack Style="width: 85%;">
+        <RadzenTextBox @bind-Value="Value" @oninput="OnInputChanged" @onkeydown="OnKeyDownAsync" Placeholder="Enter search text"/>
+    </RadzenStack>
+    <RadzenStack Style="width: 5%;">
+        @if (!IsAutoSearch)
+        {
+            <RadzenButton ButtonStyle="ButtonStyle.Secondary" Icon="search" Disabled="IsLoading" Click="TriggerSearchAsync"/>
+        }
+    </RadzenStack>
+</RadzenStack>

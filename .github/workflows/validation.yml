@@ -1,0 +1,146 @@
+name: Application validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: 'true'
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up .NET 10 for SDK container publishing
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test a fresh Docker install without SMTP
+        run: bash tests/operations/verify-compose.sh
+
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: krafter_test
+          POSTGRES_PASSWORD: krafter_ci_only
+          POSTGRES_DB: krafter_mfa_tests
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U krafter_test -d krafter_mfa_tests"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install the Aspire CLI bundle matching the AppHost SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool install --global Aspire.Cli --version 13.6.5
+          export PATH="$HOME/.dotnet/tools:$PATH"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          aspire setup
+
+      - name: Set up Node.js for regression tests
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Restore the pinned FreeRDP browser assets
+        shell: pwsh
+        run: ./scripts/setup-client.ps1
+
+      - name: Verify devcontainer startup with stub tools
+        run: python3 tests/operations/verify-devcontainer-startup.py
+
+      - name: Validate the single-host Compose example
+        env:
+          HOMEDESKGO_IMAGE: example.invalid/homedeskgo:test
+          PROXY_NETWORK: validation-only
+          TwoFactor__KeyEncryptionCertificatePassword: validation-only
+        run: |
+          set -euo pipefail
+          compose=(docker compose -f docs/compose.example.yaml config --format json)
+          "${compose[@]}" | jq -e '.services.homedeskgo.environment |
+            .Urls__TenantBaseDomain == "" and .Urls__ServerApiBaseUrl == "http://127.0.0.1:8080"'
+          export Urls__TenantBaseDomain=example.test Urls__ServerApiBaseUrl=http://portal:8080
+          export ReverseProxy__KnownNetworks__0=192.0.2.0/28
+          "${compose[@]}" | jq -e '.services.homedeskgo.environment |
+            .Urls__TenantBaseDomain == env.Urls__TenantBaseDomain and
+            .Urls__ServerApiBaseUrl == env.Urls__ServerApiBaseUrl and
+            .ReverseProxy__KnownNetworks__0 == env.ReverseProxy__KnownNetworks__0'
+
+      - name: Prepare disposable PostgreSQL databases and check operator recovery
+        shell: bash
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$POSTGRES_CONTAINER" createdb --username krafter_test krafter_oauth_tests
+          docker exec "$POSTGRES_CONTAINER" createdb --username krafter_test homedeskgo_browser
+          python3 tests/operations/verify-operator-recovery.py \
+            docker exec -i "$POSTGRES_CONTAINER" psql -U krafter_test -d krafter_mfa_tests
+
+      - name: Build the portal and check the FreeRDP relay in Chromium
+        shell: bash
+        env:
+          ConnectionStrings__appDb: Host=127.0.0.1;Port=5432;Database=homedeskgo_browser;Username=krafter_test;Password=krafter_ci_only
+          DOTNET_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: https://127.0.0.1:7443
+          Urls__RootUiUrl: https://127.0.0.1:7443
+          Urls__ServerApiBaseUrl: https://127.0.0.1:7443
+          Urls__TenantBaseDomain: ''
+        run: |
+          set -euo pipefail
+          dotnet build HomeDeskGo.slnx --configuration Release
+          dotnet run --project src/HomeDeskGo.Backend.Migrator -c Release --no-launch-profile --no-build
+          npm install --prefix tests/operations --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.0
+          export Kestrel__Certificates__Default__Path="$RUNNER_TEMP/portal.crt"
+          export Kestrel__Certificates__Default__KeyPath="$RUNNER_TEMP/portal.key"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
+            -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' \
+            -keyout "$Kestrel__Certificates__Default__KeyPath" -out "$Kestrel__Certificates__Default__Path" 2>/dev/null
+          export SSL_CERT_FILE="$Kestrel__Certificates__Default__Path"
+          node tests/operations/verify-portal.mjs
+
+      - name: Run the database and viewer suites
+        shell: bash
+        env:
+          KRAFTER_TEST_POSTGRES: Host=localhost;Port=5432;Database=krafter_mfa_tests;Username=krafter_test;Password=krafter_ci_only
+          KRAFTER_TEST_OAUTH_POSTGRES: Host=localhost;Port=5432;Database=krafter_oauth_tests;Username=krafter_test;Password=krafter_ci_only
+        run: |
+          set -euo pipefail
+          dotnet test tests/HomeDeskGo.Tests/HomeDeskGo.Tests.csproj --configuration Release --no-build --no-restore
+          mapfile -d '' -t viewer_tests < <(find tests -type f -name '*.test.mjs' ! -path '*/node_modules/*' -print0)
+          test "${#viewer_tests[@]}" -gt 0
+          node --test "${viewer_tests[@]}"

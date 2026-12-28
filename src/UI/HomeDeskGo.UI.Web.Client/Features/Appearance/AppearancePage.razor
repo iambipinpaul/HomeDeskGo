@@ -1,0 +1,22 @@
+@page "/appearance"
+<PageTitle>Appearance · HomeDesk Go</PageTitle>
+<RadzenStack class="rz-p-0 rz-p-md-2 rz-p-lg-4" Style="max-width: 48rem; margin: 1rem auto">
+    <h1>Appearance</h1>
+    <RadzenCard Variant="Variant.Outlined">
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap">
+            <RadzenStack Orientation="Orientation.Vertical" Gap="0.5rem" class="rz-p-sm-2">
+                <RadzenLabel Text="Theme" Component="ThemeDropDown"/>
+                <RadzenDropDown Name="ThemeDropDown" TValue="string" Value="@themeService.Theme" ValueChanged="@ChangeThemeAsync" Data="@Themes.Free" TextProperty="@nameof(Theme.Text)" ValueProperty="@nameof(Theme.Value)">
+                </RadzenDropDown>
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Vertical" Gap="0.5rem" class="rz-p-sm-2">
+                <RadzenLabel Text="Right-to-left" Component="RTL"/>
+                <RadzenSwitch Name="RTL" Value="@(themeService.RightToLeft == true)" ValueChanged="@ChangeRightToLeft"/>
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Vertical" Gap="0.5rem" class="rz-p-sm-2">
+                <RadzenLabel Text="WCAG compliant colors" Component="WCAG"/>
+                <RadzenSwitch Value="@(themeService.Wcag == true)" Name="WCAG" ValueChanged="@ChangeWcag"/>
+            </RadzenStack>
+        </RadzenStack>
+    </RadzenCard>
+</RadzenStack>

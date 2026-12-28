@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Remote desktop session</title>
+    <style>
+        html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111111; }
+        body { display: flex; align-items: center; justify-content: center; }
+        /* Override SDL's inline size on the canvas itself so pointer coordinates still match. */
+        canvas {
+            display: block;
+            width: min(100vw, calc(100vh * var(--aspect, 16 / 9))) !important;
+            height: auto !important;
+            aspect-ratio: var(--aspect, 16 / 9);
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" tabindex="0" aria-label="Remote desktop. Click here to send keyboard and mouse input."></canvas>
+    <script src="../vendor/freerdp/sdl-freerdp.js"></script>
+    <script type="module" src="viewer.js"></script>
+</body>
+</html>

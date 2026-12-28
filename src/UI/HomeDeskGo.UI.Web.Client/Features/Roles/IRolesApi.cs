@@ -1,0 +1,27 @@
+using Refit;
+
+namespace HomeDeskGo.UI.Web.Client.Features.Roles;
+
+public interface IRolesApi
+{
+    [Get("/api/roles")]
+    public Task<Response<PaginationResponse<RoleDto>>> GetRolesAsync(
+        [Query] GetRequestInput request,
+        CancellationToken cancellationToken = default);
+
+    [Post("/api/roles")]
+    public Task<Response> CreateRoleAsync([Body] CreateOrUpdateRoleRequest request,
+        CancellationToken cancellationToken = default);
+
+    [Put("/api/roles/{id}")]
+    public Task<Response> UpdateRoleAsync(string id, [Body] CreateOrUpdateRoleRequest request,
+        CancellationToken cancellationToken = default);
+
+    [Delete("/api/roles/{id}")]
+    public Task<Response> DeleteRoleAsync(string id,
+        CancellationToken cancellationToken = default);
+
+    [Get("/api/roles/{roleId}/permissions")]
+    public Task<Response<RoleDto>> GetRolePermissionsAsync(string roleId,
+        CancellationToken cancellationToken = default);
+}

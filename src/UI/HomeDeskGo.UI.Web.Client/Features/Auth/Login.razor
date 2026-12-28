@@ -1,0 +1,72 @@
+@page "/login"
+@page "/Account/Login"
+@using HomeDeskGo.UI.Web.Client.Common.Components.Forms
+@using HomeDeskGo.Contracts.Contracts.Auth
+@inject IJSRuntime Js
+@inject IPasskeyLoginApi Passkeys
+
+<PageTitle>Sign in · HomeDesk Go</PageTitle>
+
+<AccountPanel Heading="Your home PCs, wherever you go."
+              Description="Sign in to choose a computer. You’ll use your Windows credentials to connect.">
+    @if (!string.IsNullOrEmpty(DisplayError))
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false" role="alert">@DisplayError</RadzenAlert>
+    }
+    @if (authenticationService.PendingChallenge is { Enrollment: not null } enrollment)
+    {
+        <InitialEnrollment @key="enrollment.Id" Challenge="enrollment" OnReturn="@CancelVerification" />
+    }
+    else if (authenticationService.PendingChallenge is not null)
+    {
+        <h1>Two-factor verification</h1>
+        <p>Enter your authenticator code. If you lost your authenticator, use one of your recovery codes.</p>
+        <RadzenTemplateForm TItem="TwoFactorRequest" Data="@verification" Submit="@VerifyTwoFactorAsync">
+            <RadzenLabel Text="Verification or recovery code" Component="VerificationCode" />
+            <RadzenTextBox Name="VerificationCode" Disabled="isBusy" @bind-Value="verification.Code" autocomplete="one-time-code" class="rz-w-100" />
+            <div class="rz-my-3">
+                <RadzenCheckBox @bind-Value="verification.UseRecoveryCode" Name="UseRecoveryCode" Disabled="isBusy" />
+                <RadzenLabel Component="UseRecoveryCode" Text="Use a recovery code" />
+            </div>
+            @if (verification.UseRecoveryCode)
+            {
+                <p role="status">If this is your last code, keep it handy. Within five minutes of signing in, go to
+                    Account → Two-factor authentication and enter it again to replace a lost authenticator.</p>
+            }
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Verify" IsBusy="isBusy" />
+            <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@CancelVerification" Disabled="isBusy" class="rz-mt-2" />
+        </RadzenTemplateForm>
+    }
+    else
+    {
+        <h1>Sign in</h1>
+        <RadzenTemplateForm TItem="TokenRequest" Data="@TokenRequestInput" Submit="@CreateTokenAsync">
+            <FluentValidationValidator Options="@(options => options.IncludeAllRuleSets())"/>
+            <RadzenLabel Text="Email" Component="Email" />
+            <RadzenTextBox @bind-Value="@TokenRequestInput.Email" Name="Email" Disabled="isBusy" class="rz-w-100"
+                           autocomplete="username" inputmode="email" />
+            <ValidationMessage For="@(() => TokenRequestInput.Email)" />
+
+            <div class="kr-password-label">
+                <RadzenLabel Text="Password" Component="Password" />
+                <RadzenLink Path="account/forgot-password" Text="Forgot password?" />
+            </div>
+            <RadzenPassword @bind-Value="@TokenRequestInput.Password" Name="Password" Immediate="true" Disabled="isBusy"
+                            class="rz-w-100" autocomplete="current-password" />
+            <ValidationMessage For="@(() => TokenRequestInput.Password)" />
+            <RadzenButton ButtonType="ButtonType.Submit" IsBusy="isBusy" Text="Sign in" class="rz-mt-4" />
+        </RadzenTemplateForm>
+
+        <div class="kr-divider">or</div>
+        <RadzenButton Text="Sign in with a passkey" Icon="key" ButtonType="ButtonType.Button" Variant="Variant.Outlined"
+                      ButtonStyle="ButtonStyle.Base" Disabled="isBusy" Click="@SignInWithPasskeyAsync" />
+        @if (appUrls.GoogleSignInEnabled)
+        {
+            <RadzenButton ButtonType="ButtonType.Button" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat"
+                          class="google-login-button rz-mt-3" Disabled="isBusy" aria-label="Sign in with Google" Click="@StartGoogleLoginAsync">
+                <RadzenImage Path="@(themeManager.CurrentActive == ThemeManager.ThemePreference.Light ? "login-with-google-dark.svg" : "login-with-google-light.svg")"
+                             AlternateText="" aria-hidden="true" />
+            </RadzenButton>
+        }
+    }
+</AccountPanel>
